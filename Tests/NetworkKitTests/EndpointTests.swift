@@ -15,6 +15,7 @@ private struct TestEndpoint: Endpoint {
     var headers: [String: String] = [:]
     var queryItems: [URLQueryItem] = []
     var body: (any Encodable)? = nil
+    var multipartBody: MultipartFormData? = nil
 }
 
 /// Endpoint que solo define lo obligatorio, para comprobar los valores por defecto.
@@ -43,6 +44,7 @@ struct EndpointTests {
         #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == nil)
         #expect(request.httpBody == nil)
+        #expect(MinimalEndpoint().multipartBody == nil)
     }
 
     @Test(arguments: [
@@ -97,6 +99,55 @@ struct EndpointTests {
         } catch {
             guard case .encoding = error else {
                 Issue.record("Se esperaba .encoding y llegó \(error)")
+                return
+            }
+        }
+    }
+
+    // MARK: - Multipart
+
+    private func imageForm() -> MultipartFormData {
+        var form = MultipartFormData(boundary: "B")
+        form.append(Data([0xFF, 0xD8, 0xFF]), name: "image", fileName: "foto.jpg", mimeType: "image/jpeg")
+        return form
+    }
+
+    @Test func multipartBodySetsBodyContentTypeAndKeepsAccept() throws {
+        let form = imageForm()
+        let endpoint = TestEndpoint(method: .put, multipartBody: form)
+
+        let request = try endpoint.makeURLRequest()
+
+        #expect(request.httpBody == form.encoded())
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "multipart/form-data; boundary=B")
+        #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
+    }
+
+    @Test func endpointContentTypeOverridesMultipartOne() throws {
+        let endpoint = TestEndpoint(
+            method: .put,
+            headers: ["Content-Type": "multipart/form-data; boundary=custom"],
+            multipartBody: imageForm()
+        )
+
+        let request = try endpoint.makeURLRequest()
+
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "multipart/form-data; boundary=custom")
+    }
+
+    @Test func bodyAndMultipartBodyTogetherThrowConflictingBodyError() {
+        let endpoint = TestEndpoint(
+            method: .put,
+            body: Payload(name: "post", count: 1),
+            multipartBody: imageForm()
+        )
+
+        do {
+            _ = try endpoint.makeURLRequest()
+            Issue.record("Se esperaba NetworkError.encoding(ConflictingBodyError)")
+        } catch {
+            guard case .encoding(let underlying) = error, underlying is MultipartFormData.ConflictingBodyError else {
+                Issue.record("Se esperaba .encoding(ConflictingBodyError) y llegó \(error)")
                 return
             }
         }
