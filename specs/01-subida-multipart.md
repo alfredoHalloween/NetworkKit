@@ -1,6 +1,6 @@
 # SPEC 01 — Subida de archivos con multipart/form-data
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** —
 > **Fecha:** 2026-12-16
 > **Objetivo:** Que un `Endpoint` pueda enviar un body `multipart/form-data` (archivos y campos de texto) mediante un tipo genérico `MultipartFormData`, para poder subir la imagen de producto a `PUT /products/{id}/image` de `msvc-products`.
@@ -102,19 +102,19 @@ public var multipartBody: MultipartFormData? { nil } // default en la extensión
 
 ## Criterios de aceptación
 
-- [ ] `MultipartFormData(boundary: "B")` con `append("x", name: "a")` produce exactamente `--B\r\nContent-Disposition: form-data; name="a"\r\n\r\nx\r\n--B--\r\n`.
-- [ ] Una parte de archivo incluye `filename="<fileName>"` y `Content-Type: <mimeType>`, y sus bytes llegan intactos.
-- [ ] Las partes se codifican en el orden en que se agregan.
-- [ ] `"` en `name` o `filename` sale como `%22`, y `\r` y `\n` se eliminan.
-- [ ] `contentType` vale `multipart/form-data; boundary=<boundary>`.
-- [ ] Dos `MultipartFormData()` sin boundary explícito tienen boundaries distintos.
-- [ ] Un endpoint con `multipartBody` genera `httpBody == multipartBody.encoded()`, `Content-Type` multipart con boundary y `Accept: application/json`.
-- [ ] Un header `Content-Type` definido en el endpoint sobrescribe el automático.
-- [ ] Un endpoint con `body` y `multipartBody` hace que `makeURLRequest()` lance `NetworkError.encoding` con `ConflictingBodyError`.
-- [ ] Los endpoints existentes, sin `multipartBody`, generan la misma `URLRequest` que antes (los tests existentes pasan sin modificar sus asserts).
-- [ ] `MockNetworkClient` registra la petición multipart con su body completo en `receivedRequests`.
-- [ ] `swift test` pasa completo.
-- [ ] El README documenta la subida con el ejemplo `PUT /products/{id}/image` y muestra la versión `1.1.0`.
+- [x] `MultipartFormData(boundary: "B")` con `append("x", name: "a")` produce exactamente `--B\r\nContent-Disposition: form-data; name="a"\r\n\r\nx\r\n--B--\r\n`.
+- [x] Una parte de archivo incluye `filename="<fileName>"` y `Content-Type: <mimeType>`, y sus bytes llegan intactos.
+- [x] Las partes se codifican en el orden en que se agregan.
+- [x] `"` en `name` o `filename` sale como `%22`, y `\r` y `\n` se eliminan.
+- [x] `contentType` vale `multipart/form-data; boundary=<boundary>`.
+- [x] Dos `MultipartFormData()` sin boundary explícito tienen boundaries distintos.
+- [x] Un endpoint con `multipartBody` genera `httpBody == multipartBody.encoded()`, `Content-Type` multipart con boundary y `Accept: application/json`.
+- [x] Un header `Content-Type` definido en el endpoint sobrescribe el automático.
+- [x] Un endpoint con `body` y `multipartBody` hace que `makeURLRequest()` lance `NetworkError.encoding` con `ConflictingBodyError`.
+- [x] Los endpoints existentes, sin `multipartBody`, generan la misma `URLRequest` que antes (los tests existentes pasan sin modificar sus asserts).
+- [x] `MockNetworkClient` registra la petición multipart con su body completo en `receivedRequests`.
+- [x] `swift test` pasa completo.
+- [x] El README documenta la subida con el ejemplo `PUT /products/{id}/image` y muestra la versión `1.1.0`.
 
 ## Decisiones tomadas y descartadas
 

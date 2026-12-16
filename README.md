@@ -2,7 +2,7 @@
 
 Cliente HTTP ligero para Swift, basado en `async/await` y sin dependencias de terceros.
 
-- **`NetworkKit`**: `Endpoint`, `HTTPMethod`, `NetworkClient`, `NetworkManager` (sobre `URLSession`), `NetworkError` y `ResponseDecoder`.
+- **`NetworkKit`**: `Endpoint`, `HTTPMethod`, `MultipartFormData`, `NetworkClient`, `NetworkManager` (sobre `URLSession`), `NetworkError` y `ResponseDecoder`.
 - **`NetworkKitMocks`**: `MockNetworkClient`, para previews y tests sin red.
 
 Requiere Swift 6.2 o posterior, iOS 17+ o macOS 14+.
@@ -12,7 +12,7 @@ Requiere Swift 6.2 o posterior, iOS 17+ o macOS 14+.
 Swift Package Manager:
 
 ```swift
-.package(url: "https://github.com/alfredoHalloween/NetworkKit.git", from: "1.0.0")
+.package(url: "https://github.com/alfredoHalloween/NetworkKit.git", from: "1.1.0")
 ```
 
 Agrega el producto `NetworkKit` al target de la app y `NetworkKitMocks` donde uses el mock (la app, si lo usas en previews, o el target de tests).
@@ -66,6 +66,49 @@ try await client.request(PostEndpoint.create(newPost))                // sin dec
 ```
 
 `NetworkManager` valida que la respuesta sea HTTP 2xx. Los errores llegan como `NetworkError`: `invalidURL`, `invalidResponse`, `httpStatus(code:data:)`, `encoding`, `decoding` o `transport`.
+
+### Subir archivos (multipart)
+
+Para enviar un body `multipart/form-data`, el endpoint define `multipartBody` en lugar de `body`. `MultipartFormData` admite archivos y campos de texto, que se envían en el orden en que se agregan. Ejemplo: subir la imagen de un producto a `PUT /products/{id}/image`, con la imagen en la parte `image`:
+
+```swift
+nonisolated enum ProductEndpoint: Endpoint {
+    case uploadImage(id: Int, data: Data, fileName: String, mimeType: String)
+
+    var baseURL: String { "https://api.example.com" }
+
+    var path: String {
+        switch self {
+        case .uploadImage(let id, _, _, _): "/products/\(id)/image"
+        }
+    }
+
+    var method: HTTPMethod {
+        switch self {
+        case .uploadImage: .put
+        }
+    }
+
+    var multipartBody: MultipartFormData? {
+        switch self {
+        case .uploadImage(_, let data, let fileName, let mimeType):
+            var form = MultipartFormData()
+            form.append(data, name: "image", fileName: fileName, mimeType: mimeType)
+            return form
+        }
+    }
+}
+
+let product: Product = try await client.request(
+    ProductEndpoint.uploadImage(id: 42, data: jpegData, fileName: "foto.jpg", mimeType: "image/jpeg")
+)
+```
+
+- `makeURLRequest()` agrega `Content-Type: multipart/form-data; boundary=…` y mantiene `Accept: application/json`.
+- El boundary es aleatorio. En tests puedes fijarlo con `MultipartFormData(boundary: "B")` para comparar los bytes exactos.
+- Un endpoint no puede definir `body` y `multipartBody` a la vez. Si lo hace, `makeURLRequest()` lanza `NetworkError.encoding(MultipartFormData.ConflictingBodyError())`.
+- NetworkKit no valida el archivo, lo valida el servidor. Por ejemplo, si `msvc-products` rechaza la imagen (400 por falta de `image` o tipo no admitido, 404 si el producto no existe, 413 si pesa más de 2 MB, 415 si el body no es multipart), el error llega como `NetworkError.httpStatus(code:data:)`.
+- El body se arma en memoria y no se reporta el progreso de subida.
 
 ### Modelos de respuesta
 

@@ -66,4 +66,4 @@ Es una librería publicada (tag `1.0.0`), así que los cambios deben ser aditivo
 
 Las features nuevas se definen primero como spec en `specs/NN-slug.md` (flujo `/spec` → `/spec-impl`). `specs/.spec-config.yml` configura si `/spec-impl` crea la rama y hace commits automáticamente. Antes de implementar, lee la spec correspondiente.
 
-`specs/01-subida-multipart.md` (Borrador) define la subida de archivos `multipart/form-data`. Su caso de uso es subir la imagen de producto a `PUT /products/{id}/image` del servicio `msvc-products`, que vive en `../msvc-products`.
+`specs/01-subida-multipart.md` (Implementado) define la subida de archivos `multipart/form-data`. Su caso de uso es subir la imagen de producto a `PUT /products/{id}/image` del servicio `msvc-products`, que vive en `../msvc-products`.
